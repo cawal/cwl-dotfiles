@@ -135,6 +135,22 @@
   systemd.services.nixos-upgrade.serviceConfig.ExecStartPost =
     "-${pkgs.coreutils}/bin/chown cawal:users /home/cawal/git/cwl-dotfiles/flake.lock";
 
+  # Build que falha não pode deixar o lock novo para trás. O nix grava o
+  # flake.lock atualizado ANTES de construir; se o build quebra, a geração não
+  # é instalada, mas o lock quebrado ficava na árvore e o próximo switch manual
+  # herdava o erro (2026-11-30: zotero 10 sem cache e web.archive.org fora do
+  # ar para o firefox-onecrl). Agora: cópia do lock antes, devolvida em caso de
+  # falha. A cópia preserva também um lock que você tenha mexido sem commitar.
+  systemd.services.nixos-upgrade.serviceConfig.RuntimeDirectory = "nixos-upgrade";
+  systemd.services.nixos-upgrade.serviceConfig.ExecStartPre =
+    "${pkgs.coreutils}/bin/cp -p /home/cawal/git/cwl-dotfiles/flake.lock /run/nixos-upgrade/flake.lock";
+  systemd.services.nixos-upgrade.serviceConfig.ExecStopPost = toString (pkgs.writeShellScript "nixos-upgrade-restore-lock" ''
+    if [ "$SERVICE_RESULT" != success ] && [ -f /run/nixos-upgrade/flake.lock ]; then
+      echo "nixos-upgrade: build falhou, devolvendo o flake.lock anterior"
+      ${pkgs.coreutils}/bin/cp -p /run/nixos-upgrade/flake.lock /home/cawal/git/cwl-dotfiles/flake.lock
+    fi
+  '');
+
   # === Pacotes marcados como inseguros, liberados por decisão ===
   #
   # O nixpkgs recusa avaliar pacote com `knownVulnerabilities`, e isso derruba o
