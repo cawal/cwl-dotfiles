@@ -14,19 +14,28 @@
 # ou seja, passa pelo nix-ld e recebe as libs de programs.nix-ld.libraries
 # (common/base.nix, stdenv.cc.cc.lib = libstdc++).
 #
-# MCP registrado em claude/mcp-user.json e opencode/opencode.json, SÓ LEITURA
-# (ZOTERO_LOCAL_WRITE=false): com escrita, a ferramenta zotero_attach_file
-# aceita qualquer caminho absoluto e sincroniza o arquivo com o zotero.org,
-# então um PDF com prompt injection poderia exfiltrar ~/.ssh. Para escrever na
-# biblioteca use o `zotero-cli` (é o que a skill ensina), que pede confirmação.
-# ZOTERO_NO_CLAUDE=true impede o servidor de ler env do config do Claude Desktop.
+# O caminho padrão é a skill + `zotero-cli` pelo shell. O MCP fica DESLIGADO:
+# os schemas das ferramentas dele custam ~13k tokens de contexto em toda
+# requisição, e o CLI só custa o que roda. No opencode ele está declarado em
+# opencode/opencode.json com "enabled": false (troque para true). No Claude
+# Code ele não fica em claude/mcp-user.json (tudo o que está lá é instalado);
+# para ligar à mão, no escopo user:
+#   claude mcp add -s user zotero -e ZOTERO_LOCAL=true -e ZOTERO_LOCAL_WRITE=false \
+#     -e ZOTERO_NO_CLAUDE=true -- /home/cawal/.local/bin/zotero-mcp serve
+#
+# Quando ligado, SEMPRE só leitura (ZOTERO_LOCAL_WRITE=false): com escrita, a
+# ferramenta zotero_attach_file aceita qualquer caminho absoluto e sincroniza o
+# arquivo com o zotero.org, então um PDF com prompt injection poderia
+# exfiltrar ~/.ssh. Para escrever na biblioteca use o `zotero-cli` (é o que a
+# skill ensina), que pede confirmação. ZOTERO_NO_CLAUDE=true impede o servidor
+# de ler env do config do Claude Desktop.
 #
 # NÃO rode `zotero-mcp setup` (reescreve o config do Claude Desktop) nem o
 # `install-skill` (a skill vem daqui). Pré-requisito no Zotero: Settings →
 # Advanced → "Allow other applications on this computer to communicate".
 #
-# Remover: `uv tool uninstall zotero-mcp-server`, tirar o import em cawal.nix,
-# as entradas "zotero" dos dois configs e `claude mcp remove -s user zotero`.
+# Remover: `uv tool uninstall zotero-mcp-server`, tirar o import em cawal.nix
+# e a entrada "zotero" do opencode/opencode.json.
 { lib, pkgs, ... }:
 
 let

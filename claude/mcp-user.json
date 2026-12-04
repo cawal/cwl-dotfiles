@@ -5,15 +5,5 @@
     "headers": {
       "CONTEXT7_API_KEY": "${CONTEXT7_API_KEY}"
     }
-  },
-  "zotero": {
-    "type": "stdio",
-    "command": "/home/cawal/.local/bin/zotero-mcp",
-    "args": ["serve"],
-    "env": {
-      "ZOTERO_LOCAL": "true",
-      "ZOTERO_LOCAL_WRITE": "false",
-      "ZOTERO_NO_CLAUDE": "true"
-    }
   }
 }

@@ -12,6 +12,8 @@
       "enabled": true
     },
     // zotero-mcp: instalado por nixos/home/zotero-mcp.nix. Só leitura (ver lá).
+    // Desligado por padrão: a skill zotero-cli faz o mesmo pelo shell, sem os
+    // ~13k tokens de schema do MCP em toda requisição.
     "zotero": {
       "type": "local",
       "command": ["/home/cawal/.local/bin/zotero-mcp", "serve"],
@@ -20,7 +22,7 @@
         "ZOTERO_LOCAL_WRITE": "false",
         "ZOTERO_NO_CLAUDE": "true"
       },
-      "enabled": true
+      "enabled": false
     },
     "chrome-devtools": {
       "type": "local",
