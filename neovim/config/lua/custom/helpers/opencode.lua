@@ -59,74 +59,77 @@ function M.generate_commit_message()
 	}, "\n")
 
 	vim.notify("Generating commit message with opencode...", vim.log.levels.INFO, { title = "opencode" })
-	vim.system({ "opencode", "run", prompt }, { text = true }, function(result)
-		vim.schedule(function()
-			if result.code ~= 0 then
-				vim.notify(
-					result.stderr ~= "" and result.stderr or "opencode run failed",
-					vim.log.levels.ERROR,
-					{ title = "opencode" }
-				)
-				return
-			end
-			replace_commit_message(result.stdout)
-		end)
-	end)
+	-- Agente dedicado (opencode/agent/commit-message.md), sem ferramentas: o
+	-- default_agent "plan" acrescentava conversa ("I'm in plan mode...") à
+	-- mensagem. `--archived`: sem ele, cada mensagem gerada virava a sessão
+	-- mais recente do diretório, e o opencode.nvim (prompt/select/ask) passava
+	-- a mandar os prompts para ela em vez da sessão aberta no TUI.
+	vim.system(
+		{ "opencode", "run", "--archived", "--agent", "commit-message", prompt },
+		{ text = true },
+		function(result)
+			vim.schedule(function()
+				if result.code ~= 0 then
+					vim.notify(
+						result.stderr ~= "" and result.stderr or "opencode run failed",
+						vim.log.levels.ERROR,
+						{ title = "opencode" }
+					)
+					return
+				end
+				replace_commit_message(result.stdout)
+			end)
+		end
+	)
 end
 
+-- Lista os comandos registrados no OpenCode (os /comandos de
+-- opencode/command/ e os embutidos) e roda o escolhido na sessão atual.
 function M.select_command()
-	require("opencode.server").get():next(function(server)
-		return require("opencode.promise").new(function(resolve)
-			server:get_commands(function(commands)
-				resolve(commands)
+	require("opencode.server.discovery")
+		.get()
+		:next(function(server)
+			return server:get_commands():next(function(commands)
+				if #commands == 0 then
+					vim.notify("No opencode commands found", vim.log.levels.WARN, { title = "opencode" })
+					return
+				end
+				table.sort(commands, function(a, b)
+					return a.name < b.name
+				end)
+				vim.ui.select(commands, {
+					prompt = "Select opencode command:",
+					format_item = function(command)
+						return string.format(
+							"%s%s%s",
+							command.name,
+							string.rep(" ", math.max(1, 22 - #command.name)),
+							command.description or ""
+						)
+					end,
+				}, function(command)
+					if command then
+						require("opencode").command(command.name)
+					end
+				end)
 			end)
 		end)
-	end):next(function(commands)
-		if #commands == 0 then
-			vim.notify("No opencode commands found", vim.log.levels.WARN, { title = "opencode" })
-			return
-		end
-		table.sort(commands, function(a, b)
-			return a.name < b.name
+		:catch(function(err)
+			if err then
+				vim.notify(tostring(err), vim.log.levels.ERROR, { title = "opencode" })
+			end
 		end)
-		return require("opencode.promise").select(commands, {
-			prompt = "Select opencode command:",
-			format_item = function(command)
-				return string.format(
-					"%s%s%s",
-					command.name,
-					string.rep(" ", math.max(1, 22 - #command.name)),
-					command.description or ""
-				)
-			end,
-		})
-	end):next(function(command)
-		if not command then
-			return
-		end
-		if command.template and command.template ~= "" then
-			require("opencode").prompt(command.template, { submit = true })
-		else
-			require("opencode").command(command.name)
-		end
-	end):catch(function(err)
-		if err then
-			vim.notify(err, vim.log.levels.ERROR, { title = "opencode" })
-		end
-	end)
 end
 
+-- Prompts do select() do opencode.nvim (v2: só texto, enviado na hora).
 M.prompts = {
-	commit = {
-		prompt = table.concat({
-			"Write a commit message for the staged changes using the commitizen convention.",
-			"Keep the title under 50 characters and wrap the body at 72 characters.",
-			"Format the answer as a gitcommit code block.",
-			"",
-			"@staged_diff",
-		}, "\n"),
-		submit = true,
-	},
+	commit = table.concat({
+		"Write a commit message for the staged changes using the commitizen convention.",
+		"Keep the title under 50 characters and wrap the body at 72 characters.",
+		"Format the answer as a gitcommit code block.",
+		"",
+		"@staged_diff",
+	}, "\n"),
 }
 
 return M

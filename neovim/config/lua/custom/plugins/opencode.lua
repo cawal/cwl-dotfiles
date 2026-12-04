@@ -1,9 +1,13 @@
+-- opencode.nvim na `main`, que é a linha do OpenCode v2. A v2 não tem mais
+-- `opencode --port`: o TUI fala com um servidor em segundo plano
+-- (`opencode service`), e o plugin o acha sozinho pelo service.json em
+-- ~/.local/state/opencode. Não fixe `version = "*"`: as releases estáveis do
+-- plugin são da v1 e procuram um processo com --port, que não existe mais.
 return {
-	"NickvanDyke/opencode.nvim",
+	"nickjvandyke/opencode.nvim",
 	dependencies = {
-		-- Recommended for `ask()` and `select()`.
-		-- Required for `toggle()`.
-		{ "folke/snacks.nvim", opts = { input = {}, picker = {} } },
+		-- Recommended for `ask()` and `select()`; also provides the terminal.
+		{ "folke/snacks.nvim", opts = { input = {}, picker = {}, terminal = {} } },
 	},
 	config = function()
 		local custom_opencode = require("custom.helpers.opencode")
@@ -12,46 +16,32 @@ return {
 			contexts = {
 				["@staged_diff"] = custom_opencode.staged_diff,
 			},
-			prompts = custom_opencode.prompts,
+			select = {
+				prompts = custom_opencode.prompts,
+			},
 		}
 
-		-- Required for `vim.g.opencode_opts.auto_reload`
+		-- Required for `vim.g.opencode_opts.events.reload`
 		vim.opt.autoread = true
 
-		-- Recommended/example keymaps
+		-- O toggle() do plugin saiu na v2: o terminal agora é do snacks.
+		local function toggle_terminal()
+			require("snacks.terminal").toggle("opencode", { win = { position = "right" } })
+		end
+
 		vim.keymap.set({ "n", "x" }, "<leader>oa", function()
-			require("opencode").ask("@this: ", { submit = true })
+			require("opencode").ask("@this: ")
 		end, { desc = "Ask about this" })
-		vim.keymap.set({ "n", "x" }, "<leader>o+", function()
-			require("opencode").prompt("@this")
-		end, { desc = "Add this" })
 		vim.keymap.set({ "n", "x" }, "<leader>os", function()
 			require("opencode").select()
 		end, { desc = "Select prompt" })
-		vim.keymap.set("n", "<leader>ot", function()
-			require("opencode").toggle()
-		end, { desc = "Toggle embedded" })
+		vim.keymap.set("n", "<leader>ot", toggle_terminal, { desc = "Toggle opencode terminal" })
 		vim.keymap.set("n", "<leader>oc", function()
 			custom_opencode.select_command()
 		end, { desc = "Select opencode command" })
 		vim.keymap.set("n", "<leader>om", function()
-			require("opencode").prompt("commit")
+			require("opencode").prompt(custom_opencode.prompts.commit)
 		end, { desc = "Generate commit message prompt" })
-		vim.keymap.set("n", "<leader>on", function()
-			require("opencode").command("session.new")
-		end, { desc = "New session" })
-		vim.keymap.set("n", "<leader>oi", function()
-			require("opencode").command("session.interrupt")
-		end, { desc = "Interrupt session" })
-		vim.keymap.set("n", "<leader>oA", function()
-			require("opencode").command("agent.cycle")
-		end, { desc = "Cycle selected agent" })
-		vim.keymap.set("n", "<S-C-u>", function()
-			require("opencode").command("session.half.page.up")
-		end, { desc = "Messages half page up" })
-		vim.keymap.set("n", "<S-C-d>", function()
-			require("opencode").command("session.half.page.down")
-		end, { desc = "Messages half page down" })
 
 		vim.api.nvim_create_user_command("OpencodeCommitMessage", custom_opencode.generate_commit_message, {})
 		vim.api.nvim_create_autocmd("FileType", {
