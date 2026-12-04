@@ -160,18 +160,18 @@ alias nixos-update='cd ~/git/cwl-dotfiles && sudo nixos-rebuild switch --flake .
 alias nixos-upgrade='sudo nixos-rebuild switch --upgrade --flake ~/git/cwl-dotfiles --impure'
 alias git-open-remote='firefox `git remote get-url origin`'
 
-function opencode() {
-    local first="$1"
-
-    case "$first" in
-        completion|acp|mcp|attach|run|debug|providers|auth|agent|upgrade|uninstall|serve|web|models|stats|export|import|github|pr|session|plugin|plug|db|-h|--help|-v|--version|--port)
-            command opencode "$@"
-            ;;
-        *)
-            command opencode --port "$@"
-            ;;
-    esac
-}
+#function opencode() {
+#    local first="$1"
+#
+#    case "$first" in
+#        completion|acp|mcp|attach|run|debug|providers|auth|agent|upgrade|uninstall|serve|web|models|stats|export|import|github|pr|session|plugin|plug|db|-h|--help|-v|--version|--port)
+#            command opencode "$@"
+#            ;;
+#        *)
+#            command opencode --port "$@"
+#            ;;
+#    esac
+#}
 
 # Created by `pipx` on 2025-07-05 13:03:52
 export PATH="$PATH:/home/cawal/.local/bin"
