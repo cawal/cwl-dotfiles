@@ -14,14 +14,15 @@
 # ou seja, passa pelo nix-ld e recebe as libs de programs.nix-ld.libraries
 # (common/base.nix, stdenv.cc.cc.lib = libstdc++).
 #
-# O caminho padrão é a skill + `zotero-cli` pelo shell. O MCP fica DESLIGADO:
-# os schemas das ferramentas dele custam ~13k tokens de contexto em toda
-# requisição, e o CLI só custa o que roda. No opencode ele está declarado em
-# opencode/opencode.json com "enabled": false (troque para true). No Claude
-# Code ele não fica em claude/mcp-user.json (tudo o que está lá é instalado);
-# para ligar à mão, no escopo user:
-#   claude mcp add -s user zotero -e ZOTERO_LOCAL=true -e ZOTERO_LOCAL_WRITE=false \
-#     -e ZOTERO_NO_CLAUDE=true -- /home/cawal/.local/bin/zotero-mcp serve
+# O caminho padrão é a skill + `zotero-cli` pelo shell: os schemas das
+# ferramentas do MCP custam ~13k tokens de contexto em toda requisição, e o
+# CLI só custa o que roda. Mesmo assim o MCP fica cadastrado nos dois:
+#   - opencode (opencode/opencode.json): "enabled": false, liga pela UI;
+#   - Claude Code (claude/mcp-user.json, escopo user): nasce LIGADO em todo
+#     diretório. O Claude não tem "desligado" global: `/mcp disable zotero`
+#     grava em disabledMcpServers do PROJETO no ~/.claude.json e vale só ali.
+#     Para tirar de vez: removê-lo do mcp-user.json e
+#     `claude mcp remove -s user zotero` (a activation não remove).
 #
 # Quando ligado, SEMPRE só leitura (ZOTERO_LOCAL_WRITE=false): com escrita, a
 # ferramenta zotero_attach_file aceita qualquer caminho absoluto e sincroniza o
@@ -34,8 +35,8 @@
 # `install-skill` (a skill vem daqui). Pré-requisito no Zotero: Settings →
 # Advanced → "Allow other applications on this computer to communicate".
 #
-# Remover: `uv tool uninstall zotero-mcp-server`, tirar o import em cawal.nix
-# e a entrada "zotero" do opencode/opencode.json.
+# Remover: `uv tool uninstall zotero-mcp-server`, tirar o import em cawal.nix,
+# as entradas "zotero" dos dois configs e `claude mcp remove -s user zotero`.
 { lib, pkgs, ... }:
 
 let
