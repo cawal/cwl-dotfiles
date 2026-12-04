@@ -11,6 +11,17 @@
       },
       "enabled": true
     },
+    // zotero-mcp: instalado por nixos/home/zotero-mcp.nix. Só leitura (ver lá).
+    "zotero": {
+      "type": "local",
+      "command": ["/home/cawal/.local/bin/zotero-mcp", "serve"],
+      "environment": {
+        "ZOTERO_LOCAL": "true",
+        "ZOTERO_LOCAL_WRITE": "false",
+        "ZOTERO_NO_CLAUDE": "true"
+      },
+      "enabled": true
+    },
     "chrome-devtools": {
       "type": "local",
       "command": ["npx", "-y", "chrome-devtools-mcp@latest"],

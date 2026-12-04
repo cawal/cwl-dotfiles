@@ -39,7 +39,8 @@ in
   # em foco. Ver ./firefox-split.nix (define firefox-router.desktop, usado abaixo).
   # claude: config do Claude Code versionada em claude/. Ver ./claude.nix.
   # herdr-app: app desktop do herdr, instalado fora do Nix (auto-update). Ver ./herdr-app.nix.
-  imports = [ ./skills.nix ./firefox-split.nix ./claude.nix ./herdr-app.nix ];
+  # zotero-mcp: MCP + zotero-cli + skill (uv tool, fora do Nix). Ver ./zotero-mcp.nix.
+  imports = [ ./skills.nix ./firefox-split.nix ./claude.nix ./herdr-app.nix ./zotero-mcp.nix ];
 
   home.username = "cawal";
   home.homeDirectory = "/home/cawal";
