@@ -5,8 +5,8 @@
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.05";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
-    # Input dedicado só para o Electron 44 (exigido pelo Granola, ver
-    # common/granola.nix). O electron_44 só apareceu num rev recente do unstable,
+    # Input dedicado só para o Electron 45 (exigido pelo Granola, ver
+    # common/granola.nix). O electron_45 só apareceu num rev recente do unstable,
     # ausente tanto no estável quanto no rev fixado em nixpkgs-unstable. Não faz
     # follows para não ser arrastado pelo pin do outro. Bump: nix flake update
     # nixpkgs-electron.
@@ -90,7 +90,7 @@
           "firefox-esr-140-bin-unwrapped-140.17.0esr"
         ];
       };
-      # Só para o Electron 44 do Granola (ver common/granola.nix).
+      # Só para o Electron 45 do Granola (ver common/granola.nix).
       pkgsElectron = import nixpkgs-electron {
         system = "x86_64-linux";
         config.allowUnfree = true;

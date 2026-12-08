@@ -26,26 +26,37 @@
 , makeDesktopItem
 , copyDesktopItems
 , autoPatchelfHook
-, electron_44
+, electron_45
 }:
 
 let
-  electron = electron_44;
+  electron = electron_45;
 
-  version = "7.559.2";
-  bs3Version = "12.9.0";
+  version = "7.925.0";
+  bs3Version = "13.2.0";
 
   dmg = fetchurl {
     url = "https://dr2v7l5emb758.cloudfront.net/${version}/Granola-${version}-mac-universal.dmg";
-    hash = "sha256-dLScRxiztYm8Yw+QKzVUOTp+0eHUC1MlQIgVytRcijg=";
+    hash = "sha256-EuS/nk2x4KSVfClSR1TBd/qMEWXmdz2bT5xQXb9sX08=";
   };
 
-  # O fork better-sqlite3-multiple-ciphers que a Granola embute é patchado (tem
-  # updateHook(), que nenhum build público traz), mas o binding.gyp não vem no
-  # bundle. Pegamos só o binding.gyp do release público correspondente no npm.
+  # O better-sqlite3-multiple-ciphers que a Granola embute é patchado: tem
+  # updateHook() e SQLITE_ENABLE_BYTECODE_VTAB, que nenhum build público traz.
+  # Até a 7.559 (bs3 12.x) o bundle trazia o fonte C++ patchado; a partir da
+  # 7.925 (bs3 13.x, que migrou para N-API) só vêm o JS e os binários
+  # macOS/Windows. Então compilamos o fonte do release público do npm com o
+  # nosso porte do patch para N-API (granola-bs3-updatehook.patch), extraído
+  # do fonte que a 7.559 trazia. Ao bumpar o bs3, confira se o JS do bundle
+  # (lib/) ainda só acrescenta updateHook em relação ao do npm.
   bs3Tgz = fetchurl {
     url = "https://registry.npmjs.org/better-sqlite3-multiple-ciphers/-/better-sqlite3-multiple-ciphers-${bs3Version}.tgz";
-    hash = "sha256-rYzrLP5ofgwQZUf90oHw0gtAaIIA0E9AuxY6/R8QJgk=";
+    hash = "sha256-26V2kkSCiMj7q4oxwFXhrs0/cta9iOTlcSN+S3fiaas=";
+  };
+
+  # Dependência de build do bs3 13.x (headers C++ do N-API).
+  nodeAddonApiTgz = fetchurl {
+    url = "https://registry.npmjs.org/node-addon-api/-/node-addon-api-8.9.2.tgz";
+    hash = "sha256-TNZWmFQbGaM/eY8dwlwCxu0cnXdJuIJLGhzOzdGXyOo=";
   };
 in
 stdenv.mkDerivation {
@@ -115,22 +126,28 @@ PYEOF
     #    função vazia. (Correção idêntica à do howird/granola-flake.)
     cp ${./granola-clickdrag-stub.js} "$RESDIR/app.asar.unpacked/node_modules/electron-click-drag-plugin/index.js"
 
-    # 4) recompila better-sqlite3-multiple-ciphers a partir do fonte (que vem no
-    #    app.asar.unpacked) contra os headers do Electron 44.
+    # 4) compila better-sqlite3-multiple-ciphers: fonte do npm + porte do patch
+    #    da Granola (ver bs3Tgz), contra os headers do Electron 45. O lib/ do
+    #    bundle fica (é o JS da Granola, que expõe updateHook e só procura o
+    #    binário em build/Release, onde o node-gyp o grava).
     BS3="$RESDIR/app.asar.unpacked/node_modules/better-sqlite3-multiple-ciphers"
     tar xzf ${bs3Tgz} -C .
-    cp package/binding.gyp "$BS3/"
+    cp -r package/binding.gyp package/src package/deps "$BS3/"
+    chmod -R u+w "$BS3"
+    ( cd "$BS3" && patch -p1 < ${./granola-bs3-updatehook.patch} )
+    mkdir -p "$BS3/node_modules/node-addon-api"
+    tar xzf ${nodeAddonApiTgz} -C "$BS3/node_modules/node-addon-api" --strip-components=1
 
     # Chamamos node-gyp.js DIRETO (não o wrapper do nixpkgs). O wrapper força
     # npm_config_nodedir=<nodejs>, o que compilaria contra a ABI errada e contra
     # o sqlite3.h stock que o Node 22+ embute — isso esconde as funções de codec
-    # (sqlite3_key/rekey) do fork e o build falha. Os headers do Electron 44 não
+    # (sqlite3_key/rekey) do fork e o build falha. Os headers do Electron 45 não
     # têm sqlite3.h, então o amalgamation com codec do fork vence, e a ABI
-    # (NODE_MODULE_VERSION do embedder) casa com o electron_44 que empacotamos.
+    # (NODE_MODULE_VERSION do embedder) casa com o electron_45 que empacotamos.
     ( cd "$BS3" && env -u npm_config_nodedir \
         node ${node-gyp}/lib/node_modules/node-gyp/bin/node-gyp.js rebuild --release \
         --runtime=electron --target=${electron.version} --arch=x64 \
-        --nodedir=${electron.headers} )
+        --nodedir=${electron.headers} --force_build=1 )
 
     runHook postBuild
   '';
@@ -152,7 +169,7 @@ PYEOF
     runHook postInstall
   '';
 
-  # Falha o build se o módulo nativo não carregar na ABI do Electron 44 (pega
+  # Falha o build se o módulo nativo não carregar na ABI do Electron 45 (pega
   # regressões como o node-gyp não recompilar de fato). Roda sem display.
   doInstallCheck = true;
   installCheckPhase = ''

@@ -1,6 +1,6 @@
 # Granola (app Electron macOS reempacotado para Linux). Ver nixos/pkgs/granola.nix.
 #
-# O Electron 44 (que o app exige) só existe no nixpkgs-unstable recente, não no
+# O Electron 45 (que o app exige) só existe no nixpkgs-unstable recente, não no
 # nixpkgs estável (26.05) nem no rev de unstable fixado em pkgsUnstable. Por isso
 # usamos um input dedicado (nixpkgs-electron) via pkgsElectron. Ver flake.nix.
 #
