@@ -34,6 +34,7 @@
     "ctrl-9": "tab.select:9",
     "ctrl-pagedown": "tab.next",
     "ctrl-pageup": "tab.prev",
+    "ctrl-t": "tab.new",
     "ctrl-tab": "tab.next",
     "ctrl-shift-tab": "tab.prev",
     "alt-]": "tab.next",
@@ -101,64 +102,42 @@
     "ctrl-space ctrl-v": {
       "command": "terminal.open",
       "args": {
-        "argv": [
-          "vi",
-          "."
-        ],
+        "argv": ["vi", "."],
         "name": "vi"
       }
     },
     "ctrl-a ctrl-v": {
       "command": "terminal.open",
       "args": {
-        "argv": [
-          "vi",
-          "."
-        ],
+        "argv": ["vi", "."],
         "name": "vi"
       }
     },
     "ctrl-space ctrl-r": {
       "command": "terminal.open",
       "args": {
-        "argv": [
-          "ranger",
-          "."
-        ],
+        "argv": ["ranger", "."],
         "name": "ranger"
       }
     },
     "ctrl-a ctrl-r": {
       "command": "terminal.open",
       "args": {
-        "argv": [
-          "ranger",
-          "."
-        ],
+        "argv": ["ranger", "."],
         "name": "ranger"
       }
     },
     "ctrl-space ctrl-g": {
       "command": "terminal.open",
       "args": {
-        "argv": [
-          "gh",
-          "pr",
-          "view",
-          "--web"
-        ],
+        "argv": ["gh", "pr", "view", "--web"],
         "name": "pr"
       }
     },
     "ctrl-a ctrl-g": {
       "command": "terminal.open",
       "args": {
-        "argv": [
-          "gh",
-          "pr",
-          "view",
-          "--web"
-        ],
+        "argv": ["gh", "pr", "view", "--web"],
         "name": "pr"
       }
     }
