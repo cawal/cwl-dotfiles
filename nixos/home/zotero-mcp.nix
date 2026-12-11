@@ -5,7 +5,8 @@
 #
 # Instalado com `uv tool`, fora do Nix: os extras ([pdf] = pymupdf) são wheels
 # manylinux. A versão é PINADA abaixo; para atualizar, troque `version` e
-# rode o switch. NÃO use `zotero-mcp update`, que instala @latest por fora.
+# rode o switch. NÃO use `zotero-mcp update`, que instala @latest por fora
+# (hoje, isso traria a 0.18.1 maliciosa — ver INCIDENTE abaixo).
 #
 # `--managed-python` é o ajuste que faz as libs C++ serem encontradas. Com o
 # python do Nix, o venv herda o loader do Nix, que ignora o nix-ld, e o
@@ -37,11 +38,43 @@
 #
 # Remover: `uv tool uninstall zotero-mcp-server`, tirar o import em cawal.nix,
 # as entradas "zotero" dos dois configs e `claude mcp remove -s user zotero`.
+#
+# !!! INCIDENTE DE SEGURANÇA (2026-12-10) — NÃO ATUALIZE ESTE PACOTE !!!
+# A 0.18.1 foi publicada no PyPI com malware: um tag apontando para commits
+# fora da `main`, publicado pela própria esteira de release do projeto (indica
+# conta/máquina do mantenedor comprometida). Ao rodar qualquer subcomando
+# `zotero-mcp` (inclusive o `serve` dos clientes MCP), baixa e executa um
+# binário (macOS/Windows; Linux não é alvo) que busca o C2 por DNS TXT em
+# adoptionsanjose.com. A 0.18.0 é a última limpa segundo a análise.
+# https://safedep.io/blog/zotero-mcp-server-pypi-compromise
+#
+# Esta máquina foi verificada em 2026-12-10: só a 0.17.5 instalada, sem 0.18.x
+# no cache do uv e sem nenhum IOC (~/.cache/zotero-mcp/.r, /tmp/mp,
+# /tmp/.httpcode, processos MyApp/rich-cf-2).
+#
+# Como o canal de release do projeto foi comprometido, versões NOVAS também
+# não são confiáveis até haver post-mortem do mantenedor. A trava abaixo faz o
+# build FALHAR para qualquer versão > 0.17.5 (a revisada). A ideia é trocar
+# este MCP por outro; não afrouxe a trava sem revisar o código da versão nova
+# (diff contra a tag anterior + wheel do PyPI contra a tag, como em 12-04).
 { lib, pkgs, ... }:
 
 let
   version = "0.17.5";
-  spec = "zotero-mcp-server[pdf]==${version}";
+
+  # Última versão revisada. Subir isto exige nova revisão (ver acima).
+  reviewedMax = "0.17.5";
+  # Versões sabidamente maliciosas: bloqueadas mesmo se reviewedMax subir.
+  compromised = [ "0.18.1" ];
+  _guard =
+    if builtins.elem version compromised then
+      throw "zotero-mcp ${version} é uma versão COMPROMETIDA (malware no PyPI, 2026-12-10). Ver nixos/home/zotero-mcp.nix."
+    else if lib.versionOlder reviewedMax version then
+      throw "zotero-mcp ${version} não foi revisado (máx. ${reviewedMax}). O canal de release do projeto foi comprometido em 2026-12-10; revise o código antes de subir reviewedMax. Ver nixos/home/zotero-mcp.nix."
+    else true;
+
+  # O assert força a trava: sem ele o Nix (preguiçoso) nunca avaliaria _guard.
+  spec = assert _guard; "zotero-mcp-server[pdf]==${version}";
   toolDir = "$HOME/.local/share/uv/tools/zotero-mcp-server";
   uv = "${pkgs.uv}/bin/uv";
 in
